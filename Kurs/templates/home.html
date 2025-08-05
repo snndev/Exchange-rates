@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Valyuta Konvertor</title>
+    <link rel="icon" href="{% static 'img/exchange.png' %}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      .custom-select {
+        position: relative;
+        cursor: pointer;
+      }
+      .select-selected {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        background-color: white;
+        transition: border 0.3s;
+      }
+      .select-selected:hover {
+        border-color: #3b82f6;
+      }
+      .select-items {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background-color: white;
+        z-index: 99;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        margin-top: 5px;
+        max-height: 200px;
+        overflow-y: auto;
+        display: none;
+      }
+      .select-item {
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+      }
+      .select-item:hover {
+        background-color: #e0f2fe;
+      }
+      .flag {
+        width: 20px;
+        height: 15px;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center min-h-screen p-4"
+  >
+    <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md">
+      <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">
+        💱 Valyuta Konvertor
+      </h1>
+
+      <div class="mb-4">
+        <label for="amount" class="block text-gray-700 font-medium mb-2"
+          >Miqdor</label
+        >
+        <div class="relative">
+          <input
+            type="number"
+            id="amount"
+            placeholder="0.00"
+            min="0"
+            step="0.01"
+            class="w-full border-2 border-gray-200 p-3 rounded-xl text-lg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 transition"
+          />
+          <span
+            id="amount-label"
+            class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium"
+          ></span>
+        </div>
+      </div>
+
+      <!-- From Currency -->
+      <div class="mb-4">
+        <label class="block text-gray-700 font-medium mb-2"
+          >Qaysi valyutadan</label
+        >
+        <div id="from-select" class="custom-select"></div>
+      </div>
+
+      <!-- Swap Button -->
+      <div class="flex justify-center my-2">
+        <button
+          id="swap-btn"
+          class="swap-btn w-[50px] h-[50px] bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200 transition"
+        >
+          <i class="fas fa-exchange-alt text-xl"></i>
+        </button>
+      </div>
+
+      <!-- To Currency -->
+      <div class="mb-6">
+        <label class="block text-gray-700 font-medium mb-2"
+          >Qaysi valyutaga</label
+        >
+        <div id="to-select" class="custom-select"></div>
+      </div>
+
+      <button
+        onclick="convert()"
+        class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 rounded-xl hover:from-blue-700 hover:to-indigo-700 text-lg font-semibold transition duration-300 shadow-md"
+      >
+        Hisoblash <i class="fas fa-calculator ml-2"></i>
+      </button>
+
+      <div
+        id="result"
+        class="mt-6 p-4 bg-gray-50 rounded-xl text-center hidden"
+      >
+        <div class="flex justify-center items-center mb-2">
+          <div id="from-amount" class="text-2xl font-bold text-gray-800"></div>
+          <div
+            id="from-currency"
+            class="text-xl font-medium text-gray-600 ml-2 flex items-center gap-2"
+          >
+            <span id="from-flag"></span>
+            <span id="from-currency-code"></span>
+          </div>
+        </div>
+        <div class="mb-2">
+          <i class="fas fa-arrow-down text-blue-500 text-xl"></i>
+        </div>
+        <div class="flex justify-center items-center">
+          <div
+            id="converted-amount"
+            class="text-3xl font-bold text-blue-600"
+          ></div>
+          <div
+            id="to-currency"
+            class="text-2xl font-medium text-blue-500 ml-2 flex items-center gap-2"
+          >
+            <span id="to-flag"></span>
+            <span id="to-currency-code"></span>
+          </div>
+        </div>
+        <div id="rate-info" class="text-gray-500 mt-3 text-sm"></div>
+      </div>
+
+      <div class="mt-6 text-center text-gray-500 text-sm">
+        Oxirgi yangilanish: <span id="update-time"></span>
+      </div>
+
+      <div
+        id="error-alert"
+        class="fixed top-5 left-1/2 transform -translate-x-1/2 flex flex-wrap items-center justify-center py-3 pl-4 pr-14 rounded-lg text-base font-medium border border-[#f85149] text-white bg-red-500 z-50 opacity-0 pointer-events-none transition-all duration-500"
+      >
+        <p class="flex flex-row items-center mr-auto gap-x-2">
+          <svg
+            stroke="currentColor"
+            fill="none"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            height="28"
+            width="28"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
+            ></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+          <span id="error-message">Xatolik xabari</span>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const currencies = [
+        { code: "USD", name: "AQSH dollari", country: "us" },
+        { code: "EUR", name: "Yevro", country: "eu" },
+        { code: "RUB", name: "Rus rubli", country: "ru" },
+        { code: "GBP", name: "Angliya funti", country: "gb" },
+        { code: "UZS", name: "O'zbek so'mi", country: "uz" },
+      ];
+
+      function createCustomSelect(id, selected = "USD") {
+        const container = document.getElementById(id);
+        container.innerHTML = "";
+
+        const selectedDiv = document.createElement("div");
+        selectedDiv.className = "select-selected";
+        container.appendChild(selectedDiv);
+
+        const optionsDiv = document.createElement("div");
+        optionsDiv.className = "select-items";
+        container.appendChild(optionsDiv);
+
+        const selectedCurrency = currencies.find((c) => c.code === selected);
+        selectedDiv.innerHTML = `<div class="flex items-center gap-2">
+                <img src="https://flagcdn.com/24x18/${selectedCurrency.country}.png" class="flag">
+                <span>${selectedCurrency.name} (${selectedCurrency.code})</span>
+            </div>
+            <i class="fa fa-chevron-down text-gray-500"></i>`;
+
+        currencies.forEach((currency) => {
+          const option = document.createElement("div");
+          option.className = "select-item";
+          option.innerHTML = `<img src="https://flagcdn.com/24x18/${currency.country}.png" class="flag">
+                <span>${currency.name} (${currency.code})</span>`;
+          option.addEventListener("click", () => {
+            createCustomSelect(id, currency.code);
+          });
+          optionsDiv.appendChild(option);
+        });
+
+        selectedDiv.addEventListener("click", () => {
+          optionsDiv.style.display =
+            optionsDiv.style.display === "block" ? "none" : "block";
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!container.contains(e.target)) optionsDiv.style.display = "none";
+        });
+
+        container.dataset.value = selected;
+      }
+
+      createCustomSelect("from-select", "USD");
+      createCustomSelect("to-select", "UZS");
+
+      document.getElementById("swap-btn").addEventListener("click", () => {
+        const from = document.getElementById("from-select").dataset.value;
+        const to = document.getElementById("to-select").dataset.value;
+        createCustomSelect("from-select", to);
+        createCustomSelect("to-select", from);
+      });
+
+      function getFlagURL(code) {
+        const country = currencies.find((c) => c.code === code)?.country;
+        return country ? `https://flagcdn.com/24x18/${country}.png` : "";
+      }
+
+      function showError(msg) {
+        const alert = document.getElementById("error-alert");
+        document.getElementById("error-message").textContent = msg;
+        alert.classList.remove("slide-out");
+        alert.classList.add("slide-in");
+        setTimeout(() => {
+          alert.classList.remove("slide-in");
+          alert.classList.add("slide-out");
+        }, 3000);
+      }
+
+      function convert() {
+        const amount = parseFloat(document.getElementById("amount").value);
+        const from = document.getElementById("from-select").dataset.value;
+        const to = document.getElementById("to-select").dataset.value;
+        if (isNaN(amount) || amount <= 0)
+          return showError("Iltimos, miqdorni kiriting.");
+        fetch(`https://open.er-api.com/v6/latest/${from}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.result !== "success")
+              return showError("Kurs olishda xatolik.");
+            const rate = data.rates[to];
+            const converted = (amount * rate).toFixed(2);
+            document.getElementById("result").classList.remove("hidden");
+            document.getElementById("from-amount").textContent = amount;
+            document.getElementById("converted-amount").textContent = converted;
+            document.getElementById("from-currency-code").textContent = from;
+            document.getElementById("to-currency-code").textContent = to;
+            document.getElementById(
+              "from-flag"
+            ).innerHTML = `<img src="${getFlagURL(from)}" class="flag">`;
+            document.getElementById(
+              "to-flag"
+            ).innerHTML = `<img src="${getFlagURL(to)}" class="flag">`;
+          })
+          .catch(() => showError("Internet aloqasini tekshiring."));
+      }
+
+      // Sana va vaqt
+      const element = document.getElementById("update-time");
+
+      function formatDate(date) {
+        const kun = date.getDate().toString().padStart(2, "0");
+        const oylar = [
+          "yanvar",
+          "fevral",
+          "mart",
+          "aprel",
+          "may",
+          "iyun",
+          "iyul",
+          "avgust",
+          "sentabr",
+          "oktabr",
+          "noyabr",
+          "dekabr",
+        ];
+        const oy = oylar[date.getMonth()];
+        const yil = date.getFullYear();
+
+        const soat = date.getHours().toString().padStart(2, "0");
+        const minut = date.getMinutes().toString().padStart(2, "0");
+        const soniya = date.getSeconds().toString().padStart(2, "0");
+
+        return `${kun} ${oy} ${yil}, ${soat}:${minut}:${soniya}`;
+      }
+
+      const hozir = new Date();
+      element.innerText = formatDate(hozir);
+    </script>
+  </body>
+</html>
